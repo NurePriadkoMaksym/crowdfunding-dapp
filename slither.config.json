@@ -1,0 +1,4 @@
+{
+  "filter_paths": "node_modules|contracts/mocks|contracts/vulnerable|contracts/gas",
+  "exclude_informational": false
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Краудфандинг dApp</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>🌱 Краудфандинг</h1>
+    <div class="hdr-right">
+      <span id="netBadge" class="badge">не підключено</span>
+      <span id="acctBadge" class="badge"></span>
+      <span id="tokBadge" class="badge"></span>
+      <button id="btnConnect">Підключити MetaMask</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="banner" class="banner" hidden></div>
+
+    <section id="app" hidden>
+      <div class="grid">
+        <div class="card" id="panelAuthor"></div>
+        <div class="card" id="panelStaff"></div>
+      </div>
+
+      <h2>Кампанії</h2>
+      <div id="campaigns" class="campaigns"></div>
+      <button id="btnMore" hidden>Показати ще</button>
+
+      <h2>Історія подій (останні 15)</h2>
+      <ul id="history" class="history"></ul>
+
+      <div id="devTools" class="card" hidden>
+        <b>Інструменти розробника (лише локальна мережа)</b>
+        <p class="muted">Перемотування часу локальної мережі — щоб не чекати дедлайн.</p>
+        <button data-warp="3600">+1 год</button>
+        <button data-warp="86400">+1 день</button>
+        <button data-warp="604800">+7 днів</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="toasts"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

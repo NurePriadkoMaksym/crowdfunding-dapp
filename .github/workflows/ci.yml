@@ -1,0 +1,33 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install
+      - run: npm test
+      - name: Покриття (поріг 90 % рядків і гілок)
+        run: npm run coverage
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: coverage/ }
+
+  slither:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: |
+          pip install slither-analyzer solc-select
+          solc-select install 0.8.24 && solc-select use 0.8.24
+      - name: Slither (звіт зберігається як артефакт)
+        run: slither . --config-file slither.config.json 2>&1 | tee slither-report.txt || true
+      - uses: actions/upload-artifact@v4
+        with: { name: slither-report, path: slither-report.txt }
