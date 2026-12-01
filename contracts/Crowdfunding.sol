@@ -116,7 +116,7 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         rewardPerEth = rewardPerEth_;
     }
 
-    /// @notice Створити кампанію. Лише схвалений автор; не працює на паузі.
+    /// @notice 
     /// @param title Назва (1..80 байт).
     /// @param goal Ціль у wei (> 0).
     /// @param duration Тривалість у секундах (від 1 години до 90 днів).
@@ -151,7 +151,7 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         return id;
     }
 
-    /// @notice Скасувати активну кампанію до дедлайну (автор або модератор). Вкладники зможуть повернути кошти.
+    /// @notice
     /// @param id Ідентифікатор кампанії.
     function cancelCampaign(uint256 id) external {
         Campaign storage c = _get(id);
@@ -163,7 +163,7 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         emit CampaignCancelled(id, msg.sender);
     }
 
-    /// @notice Підбити підсумок після дедлайну: Active -> Successful або Failed. Може викликати будь-хто.
+    /// @notice
     /// @param id Ідентифікатор кампанії.
     function finalize(uint256 id) external {
         Campaign storage c = _get(id);
@@ -201,7 +201,6 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         uint256 fee = (raised * c.feeBps) / BPS;
         uint256 payout = raised - fee;
 
-        // перевірки -> зміна стану -> подія -> зовнішній виклик
         c.state = State.Paid;
         accruedFees += fee;
         emit FundsWithdrawn(id, msg.sender, payout, fee);
@@ -220,7 +219,6 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         uint256 amount = contributions[id][msg.sender];
         if (amount == 0) revert NothingToRefund(id, msg.sender);
 
-        // перевірки -> зміна стану (обнулення) -> подія -> зовнішній виклик
         contributions[id][msg.sender] = 0;
         emit Refunded(id, msg.sender, amount);
 
@@ -228,7 +226,7 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         if (!ok) revert TransferFailed();
     }
 
-    /// @notice Вкладник забирає винагороду в CRW за успішну кампанію (Successful або Paid).
+    /// @notice
     /// @param id Ідентифікатор кампанії.
     function claimReward(uint256 id) external nonReentrant {
         Campaign storage c = _get(id);
@@ -245,9 +243,7 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         rewardToken.mint(msg.sender, reward);
     }
 
-    // ------------------------------------------------------------ адміністрування
-
-    /// @notice Адмін забирає накопичену комісію платформи на вказану адресу.
+    /// @notice 
     /// @param to Отримувач.
     function withdrawFees(address payable to) external nonReentrant onlyAdmin {
         if (to == address(0)) revert ZeroAddress();
@@ -261,7 +257,7 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         if (!ok) revert TransferFailed();
     }
 
-    /// @notice Змінити комісію для майбутніх кампаній. Лише адмін.
+    /// @notice 
     /// @param newFeeBps Нова комісія в базисних пунктах (<= 1000).
     function setFeeBps(uint16 newFeeBps) external onlyAdmin {
         if (newFeeBps > MAX_FEE_BPS) revert FeeTooHigh(newFeeBps);
@@ -269,30 +265,28 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         feeBps = newFeeBps;
     }
 
-    /// @notice Аварійна зупинка: блокує createCampaign, contribute і withdraw. Лише PAUSER_ROLE.
+    /// @notice 
     function pause() external onlyPauser {
         _pause();
     }
 
-    /// @notice Зняти аварійну зупинку. Лише PAUSER_ROLE.
+    /// @notice 
     function unpause() external onlyPauser {
         _unpause();
     }
 
-    // ---------------------------------------------------------------- читання
-
-    /// @notice Кількість кампаній.
+    /// @notice 
     function campaignCount() external view returns (uint256) {
         return _campaigns.length;
     }
 
-    /// @notice Одна кампанія за id.
+    /// @notice 
     /// @param id Ідентифікатор кампанії.
     function getCampaign(uint256 id) external view returns (Campaign memory) {
         return _get(id);
     }
 
-    /// @notice Кампанії порціями (пагінація). Розмір порції обмежено MAX_PAGE_SIZE.
+    /// @notice
     /// @param offset Індекс першої кампанії.
     /// @param limit Скільки кампаній повернути.
     function getCampaigns(uint256 offset, uint256 limit) external view returns (Campaign[] memory page) {
@@ -308,8 +302,6 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
             page[i - offset] = _campaigns[i];
         }
     }
-
-    // ---------------------------------------------------------------- внутрішнє
 
     function _get(uint256 id) private view returns (Campaign storage c) {
         if (id >= _campaigns.length) revert CampaignNotFound(id);

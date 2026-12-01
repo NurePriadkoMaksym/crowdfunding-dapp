@@ -7,10 +7,9 @@ import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {IRewardToken} from "./interfaces/IRewardToken.sol";
 import {MINTER_ROLE} from "./libraries/Roles.sol";
 
-/// @title RewardToken (CRW)
-/// @notice ERC-20 токен винагород для вкладників успішних кампаній.
-/// @dev Карбувати може лише контракт Crowdfunding (MINTER_ROLE). Ліміту емісії немає: токен винагород
-///      не має грошової вартості в межах цієї роботи.
+/// @title 
+/// @notice 
+/// @dev 
 contract RewardToken is ERC20, ERC20Burnable, AccessControl, IRewardToken {
     /// @notice Адміністратор не може бути нульовою адресою.
     error ZeroAddress();

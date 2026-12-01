@@ -37,16 +37,16 @@ contract VulnerableCrowdfunding {
         c.success = c.raised >= c.goal;
     }
 
-    /// @dev ВРАЗЛИВІСТЬ (reentrancy): зовнішній виклик виконується до обнулення contributions.
+    /// @dev 
     function refund(uint256 id) external {
         Campaign storage c = campaigns[id];
         require(c.finalized && !c.success, "no refund");
         uint256 amount = contributions[id][msg.sender];
         require(amount > 0, "nothing");
 
-        (bool ok, ) = msg.sender.call{value: amount}(""); // <-- зовнішній виклик ПЕРЕД зміною стану
+        (bool ok, ) = msg.sender.call{value: amount}(""); 
         require(ok, "transfer failed");
 
-        contributions[id][msg.sender] = 0; // <-- занадто пізно
+        contributions[id][msg.sender] = 0; 
     }
 }
