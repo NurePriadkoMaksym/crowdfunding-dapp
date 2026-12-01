@@ -2,7 +2,6 @@ import "dotenv/config";
 import { HardhatUserConfig } from "hardhat/config";
 import "@nomicfoundation/hardhat-toolbox";
 
-// Усі секрети беруться лише зі змінних середовища (.env), у коді їх немає.
 const { SEPOLIA_RPC_URL, PRIVATE_KEY, ETHERSCAN_API_KEY, REPORT_GAS } = process.env;
 
 const config: HardhatUserConfig = {
@@ -16,7 +15,6 @@ const config: HardhatUserConfig = {
   networks: {
     hardhat: {},
     localhost: { url: "http://127.0.0.1:8545" },
-    // Мережу Sepolia додаємо лише коли задано RPC та ключ
     ...(SEPOLIA_RPC_URL && PRIVATE_KEY
       ? { sepolia: { url: SEPOLIA_RPC_URL, accounts: [PRIVATE_KEY] } }
       : {}),

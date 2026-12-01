@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// @title VulnerableCrowdfunding
-/// @notice НАВЧАЛЬНИЙ ВРАЗЛИВИЙ КОНТРАКТ. Не розгортати нікуди, окрім локальної тестової мережі.
-/// @dev Скорочена копія логіки Crowdfunding.refund із навмисною помилкою: гроші надсилаються ДО того,
-///      як внесок обнулено (порушено порядок "перевірки -> зміна стану -> зовнішній виклик").
-///      Сигнатури contribute(uint256) і refund(uint256) збігаються з Crowdfunding, тому той самий
-///      контракт-атакувальник і той самий сценарій тесту можна запустити проти обох версій.
+/// @title
+/// @notice 
+/// @dev 
+
 contract VulnerableCrowdfunding {
     struct Campaign {
         uint256 goal;

@@ -10,7 +10,6 @@ import {MODERATOR_ROLE, AUTHOR_ROLE, PAUSER_ROLE, CAMPAIGN_MANAGER_ROLE} from ".
 /// @dev Ролі: DEFAULT_ADMIN_ROLE (адмін), MODERATOR_ROLE (схвалює авторів), AUTHOR_ROLE (створює кампанії),
 ///      PAUSER_ROLE (аварійна зупинка), CAMPAIGN_MANAGER_ROLE (системна роль контракту кампаній).
 contract AuthorRegistry is AccessControl, IAuthorRegistry {
-    // None -> Pending -> Approved -> Revoked; з Pending можна повернутися в None (відхилено).
     enum AuthorStatus {
         None,
         Pending,
@@ -18,7 +17,6 @@ contract AuthorRegistry is AccessControl, IAuthorRegistry {
         Revoked
     }
 
-    // Профіль автора. Поля впаковано: status(1)+campaignsCreated(4)+appliedAt(8)+listed(1) = один слот.
     struct AuthorProfile {
         AuthorStatus status;
         uint32 campaignsCreated;
@@ -31,7 +29,7 @@ contract AuthorRegistry is AccessControl, IAuthorRegistry {
     uint256 public constant MAX_PAGE_SIZE = 50;
 
     mapping(address => AuthorProfile) private _profiles;
-    address[] private _applicants; // лише для читання сторінками, ніколи не обходиться у функціях запису
+    address[] private _applicants; 
 
     event AuthorApplied(address indexed applicant, string name);
     event AuthorApproved(address indexed author, address indexed by);
@@ -52,10 +50,9 @@ contract AuthorRegistry is AccessControl, IAuthorRegistry {
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
     }
 
-    // ---------------------------------------------------------------- заявки
 
-    /// @notice Подати заявку на статус автора.
-    /// @param name Відображуване ім'я (1..50 байт).
+    /// @notice
+    /// @param name 
     function applyAsAuthor(string calldata name) external {
         AuthorProfile storage p = _profiles[msg.sender];
         if (p.status != AuthorStatus.None) revert AlreadyApplied(msg.sender);
@@ -73,7 +70,7 @@ contract AuthorRegistry is AccessControl, IAuthorRegistry {
         emit AuthorApplied(msg.sender, name);
     }
 
-    /// @notice Схвалити заявку: видає AUTHOR_ROLE. Лише модератор.
+    /// @notice 
     /// @param applicant Адреса заявника.
     function approveAuthor(address applicant) external onlyRole(MODERATOR_ROLE) {
         AuthorProfile storage p = _profiles[applicant];
@@ -110,20 +107,20 @@ contract AuthorRegistry is AccessControl, IAuthorRegistry {
         emit CampaignRecorded(author, total);
     }
 
-    // ---------------------------------------------------------------- читання
 
-    /// @notice Профіль автора.
+
+    /// @notice 
     /// @param account Адреса.
     function getProfile(address account) external view returns (AuthorProfile memory) {
         return _profiles[account];
     }
 
-    /// @notice Кількість адрес, що коли-небудь подавали заявку.
+    /// @notice 
     function totalApplicants() external view returns (uint256) {
         return _applicants.length;
     }
 
-    /// @notice Заявники порціями (пагінація). Розмір порції обмежено MAX_PAGE_SIZE.
+    /// @notice 
     /// @param offset Індекс першого запису.
     /// @param limit Скільки записів повернути.
     function getApplicants(

@@ -1,4 +1,3 @@
-// Перевіряє, що покриття рядків і гілок >= 90 % (читає coverage/lcov.info, який створює `hardhat coverage`).
 const fs = require("fs");
 const THRESHOLD = 90;
 

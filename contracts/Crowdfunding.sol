@@ -6,18 +6,11 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {IAuthorRegistry} from "./interfaces/IAuthorRegistry.sol";
 import {IRewardToken} from "./interfaces/IRewardToken.sol";
 
-/// @title Crowdfunding
-/// @notice Кампанії збору коштів у ETH: ціль, дедлайн, повернення внесків, якщо ціль не досягнуто,
-///         і винагорода у токенах CRW для вкладників успішних кампаній.
-/// @dev Усі виплати працюють за схемою "отримувач забирає сам" (pull): автор викликає withdraw,
-///      вкладник викликає refund / claimReward, адмін викликає withdrawFees. Розсилок у циклах немає.
-///
-///      Діаграма станів кампанії:
-///        Active --finalize (після дедлайну, raised >= goal)--> Successful --withdraw--> Paid
-///        Active --finalize (після дедлайну, raised <  goal)--> Failed      (refund для вкладників)
-///        Active --cancelCampaign (до дедлайну)---------------> Cancelled   (refund для вкладників)
+/// @title 
+/// @notice 
+/// @dev 
+
 contract Crowdfunding is ReentrancyGuard, Pausable {
-    // ------------------------------------------------------------------ типи
 
     enum State {
         Active,
@@ -27,18 +20,15 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         Cancelled
     }
 
-    // Упаковка: slot0 = author(20)+deadline(8)+feeBps(2)+state(1) = 31 байт; slot1 = goal(16)+raised(16).
     struct Campaign {
         address author;
         uint64 deadline;
-        uint16 feeBps; // комісія зафіксована на момент створення кампанії
+        uint16 feeBps;
         State state;
         uint128 goal;
         uint128 raised;
         string title;
     }
-
-    // -------------------------------------------------------------- константи
 
     uint256 public constant MIN_CONTRIBUTION = 0.001 ether;
     uint256 public constant MIN_DURATION = 1 hours;
@@ -48,28 +38,24 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
     uint16 public constant MAX_FEE_BPS = 1_000; // 10 %
     uint256 private constant BPS = 10_000;
 
-    // ------------------------------------------------------------------ стан
-
-    /// @notice Реєстр авторів і ролей.
+    /// @notice 
     IAuthorRegistry public immutable registry;
-    /// @notice Токен винагород.
+    /// @notice 
     IRewardToken public immutable rewardToken;
-    /// @notice Скільки найменших одиниць CRW нараховується за 1 ETH внеску.
+    /// @notice 
     uint256 public immutable rewardPerEth;
 
-    /// @notice Поточна комісія платформи в базисних пунктах (для нових кампаній).
+    /// @notice 
     uint16 public feeBps;
-    /// @notice Накопичена комісія, яку адмін може забрати.
+    /// @notice 
     uint256 public accruedFees;
 
-    Campaign[] private _campaigns; // id кампанії = індекс у масиві
+    Campaign[] private _campaigns; 
 
-    /// @notice Внесок вкладника в кампанію (у wei). Обнуляється після повернення.
+    /// @notice 
     mapping(uint256 => mapping(address => uint256)) public contributions;
-    /// @notice Чи отримав вкладник винагороду за кампанію.
+    /// @notice 
     mapping(uint256 => mapping(address => bool)) public rewardClaimed;
-
-    // ------------------------------------------------------------------ події
 
     event CampaignCreated(uint256 indexed id, address indexed author, uint256 goal, uint64 deadline, string title);
     event Contributed(uint256 indexed id, address indexed backer, uint256 amount, uint256 totalRaised);
@@ -80,9 +66,6 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
     event RewardClaimed(uint256 indexed id, address indexed backer, uint256 reward);
     event FeesWithdrawn(address indexed to, uint256 amount);
     event FeeChanged(uint16 oldFeeBps, uint16 newFeeBps);
-
-    // ----------------------------------------------------------------- помилки
-
     error ZeroAddress();
     error InvalidRewardRate();
     error FeeTooHigh(uint16 feeBps);
@@ -109,8 +92,6 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
     error NoFees();
     error TransferFailed();
 
-    // --------------------------------------------------------------- модифікатори
-
     modifier onlyAdmin() {
         if (!registry.isAdmin(msg.sender)) revert NotAdmin(msg.sender);
         _;
@@ -134,8 +115,6 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         feeBps = feeBps_;
         rewardPerEth = rewardPerEth_;
     }
-
-    // ------------------------------------------------------------ запис: кампанії
 
     /// @notice Створити кампанію. Лише схвалений автор; не працює на паузі.
     /// @param title Назва (1..80 байт).
@@ -168,7 +147,7 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
             })
         );
         emit CampaignCreated(id, msg.sender, goal, deadline, title);
-        registry.recordCampaign(msg.sender); // довірений власний контракт, виклик у кінці
+        registry.recordCampaign(msg.sender); 
         return id;
     }
 
@@ -197,9 +176,7 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         emit CampaignFinalized(id, newState, raised);
     }
 
-    // ------------------------------------------------------------ запис: гроші
-
-    /// @notice Зробити внесок в активну кампанію до її дедлайну. Не працює на паузі.
+    /// @notice 
     /// @param id Ідентифікатор кампанії.
     function contribute(uint256 id) external payable whenNotPaused {
         Campaign storage c = _get(id);
@@ -207,14 +184,13 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         if (block.timestamp >= c.deadline) revert CampaignEnded(id, c.deadline);
         if (msg.value < MIN_CONTRIBUTION) revert ContributionTooSmall(msg.value, MIN_CONTRIBUTION);
 
-        // msg.value не може перевищити 2^128 (весь запас ETH ~1.2e26), тому приведення безпечне
         uint128 newRaised = c.raised + uint128(msg.value);
         c.raised = newRaised;
         contributions[id][msg.sender] += msg.value;
         emit Contributed(id, msg.sender, msg.value, newRaised);
     }
 
-    /// @notice Автор забирає зібрані кошти за мінусом комісії. Лише для Successful; не працює на паузі.
+    /// @notice 
     /// @param id Ідентифікатор кампанії.
     function withdraw(uint256 id) external nonReentrant whenNotPaused {
         Campaign storage c = _get(id);
@@ -234,8 +210,7 @@ contract Crowdfunding is ReentrancyGuard, Pausable {
         if (!ok) revert TransferFailed();
     }
 
-    /// @notice Вкладник забирає свій внесок назад, якщо кампанія Failed або Cancelled.
-    ///         Працює і на паузі: аварійна зупинка не має блокувати повернення чужих коштів.
+    /// @notice 
     /// @param id Ідентифікатор кампанії.
     function refund(uint256 id) external nonReentrant {
         Campaign storage c = _get(id);

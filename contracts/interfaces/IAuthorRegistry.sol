@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// @title IAuthorRegistry
-/// @notice Інтерфейс реєстру авторів, яким користується контракт кампаній.
+/// @title 
+/// @notice
 interface IAuthorRegistry {
-    /// @notice Чи має акаунт право створювати кампанії.
+    /// @notice
     function isAuthor(address account) external view returns (bool);
 
-    /// @notice Чи є акаунт модератором.
+    /// @notice
     function isModerator(address account) external view returns (bool);
 
-    /// @notice Чи може акаунт ставити систему на паузу.
+    /// @notice 
     function isPauser(address account) external view returns (bool);
 
-    /// @notice Чи є акаунт адміністратором.
+    /// @notice
     function isAdmin(address account) external view returns (bool);
 
-    /// @notice Збільшує лічильник кампаній автора. Викликається лише контрактом кампаній.
+    /// @notice 
     function recordCampaign(address author) external;
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// @title IRewardToken
-/// @notice Інтерфейс токена винагород, яким користується контракт кампаній.
+/// @title
+/// @notice
 interface IRewardToken {
-    /// @notice Карбує токени. Доступно лише акаунтам з MINTER_ROLE.
+    /// @notice 
     function mint(address to, uint256 amount) external;
 }

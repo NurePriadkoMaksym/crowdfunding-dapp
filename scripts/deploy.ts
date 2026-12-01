@@ -1,19 +1,3 @@
-/**
- * Розгортання системи: AuthorRegistry + RewardToken + Crowdfunding, налаштування ролей.
- *
- * Параметри — лише зі змінних середовища (див. .env.example), ключів у коді немає:
- *   FEE_BPS            комісія платформи в б.п. (за замовчуванням 250 = 2.5 %)
- *   REWARD_PER_ETH     скільки CRW за 1 ETH внеску (за замовчуванням 1000)
- *   MODERATOR_ADDRESS  кому видати MODERATOR_ROLE (за замовчуванням — розгортальник)
- *   PAUSER_ADDRESS     кому видати PAUSER_ROLE (за замовчуванням — розгортальник)
- *
- * Результат: deployments/<мережа>.json та оновлений frontend/deployments.json (ключ — chainId).
- *
- * Запуск:
- *   npx hardhat node                                   (в окремому терміналі)
- *   npx hardhat run scripts/deploy.ts --network localhost
- *   npx hardhat run scripts/deploy.ts --network sepolia
- */
 import { ethers, network } from "hardhat";
 import fs from "fs";
 import path from "path";
@@ -47,7 +31,6 @@ async function main() {
   ).deploy(registry.target, token.target, feeBps, rewardPerEth);
   await crowd.waitForDeployment();
 
-  // Налаштування ролей (кожна транзакція чекає підтвердження)
   await (await registry.grantRole(ROLE.CAMPAIGN_MANAGER, crowd.target)).wait();
   await (await token.grantRole(ROLE.MINTER, crowd.target)).wait();
   await (await registry.grantRole(ROLE.MODERATOR, moderator)).wait();
@@ -76,7 +59,6 @@ async function main() {
   fs.mkdirSync(path.join(root, "deployments"), { recursive: true });
   fs.writeFileSync(path.join(root, "deployments", `${network.name}.json`), JSON.stringify(result, null, 2));
 
-  // Файл для вебінтерфейсу: ключ — chainId, щоб один фронтенд працював і локально, і в Sepolia
   const feFile = path.join(root, "frontend", "deployments.json");
   const fe = fs.existsSync(feFile) ? JSON.parse(fs.readFileSync(feFile, "utf8")) : {};
   fe[chainId] = {

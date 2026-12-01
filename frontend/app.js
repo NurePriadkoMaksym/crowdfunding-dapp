@@ -1,14 +1,10 @@
 "use strict";
-/* Вебінтерфейс краудфандингу. ethers v6 (UMD з CDN), без збірки.
-   Порядок: підключення гаманця -> перевірка мережі -> читання стану -> транзакції зі статусами ->
-   автооновлення за подіями -> зрозумілі повідомлення про помилки (розбір custom errors). */
 const { ethers } = window;
 
 const PAGE = 6;
 const LOCAL_CHAIN_ID = 31337;
 const STATE = ["Активна", "Успішна", "Провалена", "Виплачено", "Скасована"];
 
-// ------------------------------------------------------------------ ABI (human-readable)
 const CAMPAIGN_T = "tuple(address author,uint64 deadline,uint16 feeBps,uint8 state,uint128 goal,uint128 raised,string title)";
 const PROFILE_T = "tuple(uint8 status,uint32 campaignsCreated,uint64 appliedAt,bool listed,string name)";
 
@@ -70,8 +66,6 @@ const TOKEN_ABI = ["function balanceOf(address) view returns (uint256)", "functi
 
 const crowdIface = new ethers.Interface(CROWD_ABI);
 const registryIface = new ethers.Interface(REGISTRY_ABI);
-
-// ----------------------------------------------------------- зрозумілі повідомлення про помилки
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const eth = (wei) => `${Number(ethers.formatEther(wei)).toLocaleString("uk-UA", { maximumFractionDigits: 4 })} ETH`;
 const ERR = {
@@ -121,14 +115,13 @@ function decodeError(err) {
       try {
         const parsed = iface.parseError(data);
         if (parsed) return friendly(parsed);
-      } catch { /* пробуємо наступний інтерфейс */ }
+      } catch { }
     }
   }
   if (err?.revert?.name) return friendly(err.revert);
   return err?.shortMessage || err?.reason || err?.message || "Невідома помилка";
 }
 
-// ------------------------------------------------------------------------------ утиліти UI
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -155,8 +148,6 @@ function left(secs) {
   const d = Math.floor(secs / 86400), h = Math.floor((secs % 86400) / 3600), m = Math.floor((secs % 3600) / 60);
   return d ? `${d} д ${h} год` : h ? `${h} год ${m} хв` : `${m} хв`;
 }
-
-// ---------------------------------------------------------------------------------- стан
 const S = { shown: PAGE, busy: false, again: false };
 
 async function main() {
@@ -222,7 +213,6 @@ async function switchNetwork(chainId) {
   }
 }
 
-// ------------------------------------------------------------- події контрактів -> автооновлення
 let refreshTimer;
 async function subscribe() {
   S.provider.removeAllListeners();
@@ -241,7 +231,6 @@ async function subscribe() {
       try {
         name = iface.parseLog(log)?.name ?? name;
       } catch {
-        // Невідома подія
       }
 
       toast(`Подія в контракті: ${name}`, "ok");
@@ -252,7 +241,6 @@ async function subscribe() {
   }
 }
 
-// ---------------------------------------------------------------------------- читання стану
 async function refreshAll() {
   if (S.busy) { S.again = true; return; }
   S.busy = true;
@@ -273,8 +261,6 @@ async function loadState() {
   Object.assign(S, { now: block.timestamp, paused, feeBps: Number(feeBps), fees, minC, profile, isMod, isPauser, isAdmin, tokBal, tokSym });
   S.isAuthor = Number(profile.status) === 2;
   S.total = Number(total);
-
-  // кампанії: беремо останні S.shown, порціями по 50 (ліміт функції getCampaigns)
   const start = Math.max(0, S.total - S.shown);
   const rows = [];
   for (let off = start; off < S.total; off += 50) {
@@ -286,7 +272,6 @@ async function loadState() {
     mine: await S.crowd.contributions(id, me), claimed: await S.crowd.rewardClaimed(id, me),
   })));
 
-  // заявки для модератора (читаємо порціями по 50)
   S.pending = [];
   if (isMod) {
     const n = Number(await S.registry.totalApplicants());
@@ -297,12 +282,10 @@ async function loadState() {
   }
 }
 
-// ------------------------------------------------------------------------------- відображення
 function render() {
   $("tokBadge").textContent = `${Number(ethers.formatUnits(S.tokBal, 18)).toLocaleString("uk-UA", { maximumFractionDigits: 2 })} ${S.tokSym}`;
   banner(S.paused ? "⛔ Аварійна зупинка: створення кампаній, внески та виплати авторам призупинено. Повернення коштів працює." : "", "paused");
 
-  // --- панель автора
   const st = Number(S.profile.status);
   let a = `<h3>Мій профіль автора</h3><p class="muted">Кампаній створено: ${S.profile.campaignsCreated}</p>`;
   if (st === 0) a += `<div class="row"><input id="inName" placeholder="Ваше ім'я" maxlength="50"><button data-act="apply">Подати заявку</button></div>`;
@@ -313,8 +296,6 @@ function render() {
     <div class="row"><input id="cGoal" placeholder="Ціль, ETH" size="9" inputmode="decimal"><input id="cHours" placeholder="Тривалість, год" size="12" inputmode="numeric"></div>
     <div class="row"><button data-act="create">Створити кампанію</button></div>`;
   $("panelAuthor").innerHTML = a;
-
-  // --- службова панель
   const roles = [S.isAdmin && "адмін", S.isMod && "модератор", S.isPauser && "пауза", S.isAuthor && "автор"].filter(Boolean);
   let p = `<h3>Ролі: ${roles.length ? roles.join(", ") : "звичайний вкладник"}</h3>`;
   if (S.isMod) {
@@ -330,7 +311,6 @@ function render() {
   if (!S.isMod && !S.isPauser && !S.isAdmin) p += `<p class="muted">Службових функцій для цього акаунта немає. Перемкніть акаунт у MetaMask, щоб побачити панель модератора чи адміна.</p>`;
   $("panelStaff").innerHTML = p;
 
-  // --- кампанії (новіші зверху)
   $("campaigns").innerHTML = S.camps.length ? [...S.camps].reverse().map(campCard).join("") : `<p class="muted">Кампаній ще немає.</p>`;
   $("btnMore").hidden = S.shown >= S.total; $("btnMore").dataset.act = "more";
 }
@@ -359,14 +339,12 @@ function campCard(c) {
     <div class="row">${acts.join(" ")}</div></div>`;
 }
 
-// ----------------------------------------------------------------------------- історія подій
 async function loadHistory() {
   const ul = $("history");
   try {
     const logs = (await Promise.all([S.dep.crowdfunding, S.dep.registry].map((address) =>
       S.provider.getLogs({ address, fromBlock: S.dep.fromBlock, toBlock: "latest" })))).flat()
       .sort((x, y) => x.blockNumber - y.blockNumber || x.index - y.index).slice(-15).reverse();
-    // Значення різних подій мають різні одиниці: ETH, CRW, час, стан, відсотки.
     const fmtArg = (event, i, v) => {
       if (typeof v === "bigint") {
         if (event === "RewardClaimed" && i === 2) { // reward у CRW (18 десяткових)
@@ -389,9 +367,6 @@ async function loadHistory() {
   }
 }
 
-// ----------------------------------------------------------------------------- транзакції
-/** Виконує транзакцію зі статусами "очікує -> підтверджено / помилка". Спершу — пробний виклик (staticCall),
- *  щоб користувач побачив зрозумілу причину відмови ще до підпису, а не шістнадцятковий код. */
 async function sendTx(label, contract, method, args = [], overrides = {}) {
   const tid = toast(`${label}: перевіряю…`);
   try {
@@ -441,7 +416,7 @@ async function onClick(ev) {
     case "setfee": return sendTx("Зміна комісії", S.crowd, "setFeeBps", [Number($("inFee").value)]);
     case "more": S.shown += PAGE; return refreshAll();
   }
-  if (t.dataset.warp) { // перемотування часу локальної мережі (напряму в RPC, не через MetaMask)
+  if (t.dataset.warp) {
     const rpc = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
     await rpc.send("evm_increaseTime", [Number(t.dataset.warp)]); await rpc.send("evm_mine", []);
     toast("Час перемотано", "ok"); setTimeout(refreshAll, 500);

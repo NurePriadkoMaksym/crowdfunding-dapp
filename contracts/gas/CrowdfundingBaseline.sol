@@ -4,14 +4,9 @@ pragma solidity ^0.8.24;
 import {IAuthorRegistry} from "../interfaces/IAuthorRegistry.sol";
 
 /// @title CrowdfundingBaseline
-/// @notice Перша, "наївна" ітерація двох найдорожчих функцій (createCampaign, contribute).
-///         Зберігається лише як точка відліку "до" для таблиці оптимізацій (test/GasComparison.test.ts).
-/// @dev Що тут НЕ оптимізовано (і що виправлено в Crowdfunding.sol):
-///      1) кожне поле структури — окремий uint256 (7+ слотів замість 2 + рядок);
-///      2) require із текстовими повідомленнями замість custom errors;
-///      3) string memory замість string calldata;
-///      4) масив вкладників backers[id] (2 додаткові SSTORE на першому внеску) замість події;
-///      5) багаторазове читання campaigns[id] зі сховища замість локального кешу.
+/// @notice
+/// @dev 
+
 contract CrowdfundingBaseline {
     struct Campaign {
         address author;

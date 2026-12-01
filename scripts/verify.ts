@@ -1,8 +1,3 @@
-/**
- * Верифікація вихідного коду в Etherscan за адресами з deployments/<мережа>.json.
- * Запуск: npx hardhat run scripts/verify.ts --network sepolia
- * Потрібен ETHERSCAN_API_KEY у .env.
- */
 import hre from "hardhat";
 import fs from "fs";
 import path from "path";
