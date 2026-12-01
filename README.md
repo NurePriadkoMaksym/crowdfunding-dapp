@@ -1,4 +1,4 @@
-# Краудфандинг dApp — ПЗ №2, сценарій A
+# ПЗ №2
 
 Три контракти на Solidity 0.8.24 (Hardhat + OpenZeppelin 5), тести, звіти про газ і покриття, скрипти розгортання (локально та Sepolia) і вебінтерфейс на чистому JS (ethers v6, MetaMask).
 
@@ -44,15 +44,6 @@ npm run serve                  # http://localhost:8080
 6. Акаунт №1: «Забрати кошти». Акаунт №2: «Отримати винагороду CRW».
 7. Для сценарію провалу: ціль більша за внесок → після дедлайну «Повернути».
 
-## Sepolia
-
-1. У `.env` задайте `SEPOLIA_RPC_URL`, `PRIVATE_KEY` (окремий тестовий акаунт із тестовим ETH із крана) та `ETHERSCAN_API_KEY`.
-2. `npm run deploy:sepolia` — адреси потраплять у `deployments/sepolia.json` та `frontend/deployments.json`.
-3. `npm run verify:sepolia` — верифікація вихідного коду в Etherscan (посилання виводяться в консоль).
-4. Вебінтерфейс сам визначає мережу за `chainId` і пропонує перемкнутися.
-
-Параметри розгортання (`FEE_BPS`, `REWARD_PER_ETH`, `MODERATOR_ADDRESS`, `PAUSER_ADDRESS`) беруться зі змінних середовища; ключів у коді немає, `.env` у `.gitignore`.
-
 ## Безпека: атака на власний контракт (крок 4)
 
 `contracts/vulnerable/VulnerableCrowdfunding.sol` — копія логіки `refund` із навмисною помилкою (ETH надсилається до обнулення внеску).
@@ -70,26 +61,4 @@ npm run serve                  # http://localhost:8080
 `npm run gas` → у `reports/gas-optimization.md` з'явиться таблиця з реальними числами на вашій машині. Дві найдорожчі функції
 уточніть за `reports/gas-report.txt` (очікувано `createCampaign` та `contribute`); якщо в вас найдорожчими виявляться інші, повторіть вправу для них.
 
-## Покриття вимог
 
-| Вимога | Де |
-|---|---|
-| 3 контракти через інтерфейси, ERC-20 | `contracts/`, `contracts/interfaces/` |
-| ≥ 3 ролі | `AuthorRegistry` (адмін, модератор, автор, pauser + системні `CAMPAIGN_MANAGER`, `MINTER`) |
-| struct + mapping, читання частинами | `getCampaigns(offset, limit)`, `getApplicants(offset, limit)` |
-| Виплати «забирає сам» | `withdraw`, `refund`, `claimReward`, `withdrawFees` |
-| Логіка за дедлайном / порогом | `contribute`/`finalize`/`cancelCampaign` (дедлайн), `raised >= goal` (поріг) |
-| Події, custom errors, NatSpec | усі контракти |
-| Аварійна зупинка | `pause`/`unpause` (блокує створення, внески, виплату автору; `refund` працює) |
-| Вразлива версія + атакувальник + 2 тести | `contracts/vulnerable/`, `test/Attack.test.ts` |
-| ≥ 25 тестів, керування часом, усі відмови | `test/*.test.ts` (понад 70 тестів, `time.increaseTo` / `setNextBlockTimestamp`) |
-| Покриття ≥ 90 % | `npm run coverage` |
-| Газ, ≥ 2 оптимізації | `test/GasComparison.test.ts`, `npm run gas` |
-| Скрипт розгортання без ключів у коді | `scripts/deploy.ts`, `.env.example` |
-| MetaMask, перевірка мережі, статуси транзакцій, події, зрозумілі помилки | `frontend/` |
-| README, `.env.example` | цей файл |
-
-### Додаткові завдання (виконано)
-
-- **GitHub Actions**: тести + покриття + Slither на кожен коміт (`.github/workflows/ci.yml`) та публікація інтерфейсу на GitHub Pages (`pages.yml`).
-- **Історія операцій в інтерфейсі**: блок «Історія подій» читає й розбирає логи контрактів (власного індексатора-сервісу немає).
