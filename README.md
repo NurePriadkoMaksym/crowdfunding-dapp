@@ -2,6 +2,9 @@
 
 Три контракти на Solidity 0.8.24 (Hardhat + OpenZeppelin 5), тести, звіти про газ і покриття, скрипти розгортання (локально та Sepolia) і вебінтерфейс на чистому JS (ethers v6, MetaMask).
 
+# Посилання на демо відео:
+https://youtu.be/Jsw08XzLm10
+
 | Контракт | Призначення |
 |---|---|
 | `RewardToken` | ERC-20 «Crowd Reward» (CRW); карбує лише `Crowdfunding` |
